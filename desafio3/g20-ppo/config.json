@@ -1,0 +1,17 @@
+{
+    "algorithm": "PPO",
+    "grid_size": 20,
+    "num_obstacles": 15,
+    "episodes": 3000,
+    "gamma": 0.95,
+    "lr": 0.0003,
+    "batch_size": 64,
+    "rollout_steps": 1024,
+    "ppo_epochs": 4,
+    "clip_eps": 0.2,
+    "gae_lambda": 0.95,
+    "hidden_size": 256,
+    "seed": 17,
+    "run_name": "g20",
+    "smoke_test": false
+}
