@@ -1,15 +1,3 @@
-"""
-compare.py
-==========
-Compara múltiplas execuções do Snake DQN (ex: 10x10 vs 20x20, gamma 0.9 vs 0.99).
-Gera:
-- comparison.png com as curvas de média móvel de pontuação sobrepostas.
-- Tabela resumo comparando a pontuação na avaliação e no treino.
-
-Uso:
-    python compare.py --runs g10 g20
-"""
-
 import argparse
 import json
 import os
@@ -22,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 
-# Paleta de cores nítidas e acessíveis
+
 CORES = [
     "#1F77B4", "#FF7F0E", "#2CA02C", "#D62728", "#9467BD",
     "#8C564B", "#E377C2", "#7F7F7F", "#BCBD22", "#17BECF"
@@ -30,11 +18,15 @@ CORES = [
 
 
 def carregar_dados_run(run_name: str):
-    """Carrega config.json, train_log.csv e eval.csv para uma execução."""
-    run_dir = os.path.join("results", run_name)
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    run_dir = os.path.join(script_dir, "results", run_name)
     if not os.path.exists(run_dir):
-        print(f"[AVISO] Pasta não encontrada: {run_dir}")
-        return None
+        # Tenta no diretório de trabalho atual caso tenha sido passado caminho relativo
+        if os.path.exists(run_name):
+            run_dir = run_name
+        else:
+            print(f"[AVISO] Pasta não encontrada: {run_dir}")
+            return None
 
     # Config
     config_file = os.path.join(run_dir, "config.json")
@@ -79,7 +71,6 @@ def main():
         print("[ERRO] Nenhuma execução válida com train_log.csv foi encontrada!")
         sys.exit(1)
 
-    # --- 1. Gráfico comparison.png ---
     fig, ax = plt.subplots(figsize=(10, 6), dpi=200, facecolor="white")
 
     for i, d in enumerate(dados_runs):
@@ -105,7 +96,6 @@ def main():
     plt.close(fig)
     print(f"\n[OK] Gráfico comparativo salvo em: {os.path.abspath(args.output)}")
 
-    # --- 2. Tabela Resumo no Terminal ---
     print("\n" + "=" * 65)
     print(f"{'Comparação de Execuções':^65}")
     print("=" * 65)
@@ -123,7 +113,6 @@ def main():
             else:
                 score_str = "Sem dados DQN"
         else:
-            # Fallback: média dos últimos 100 episódios do treino
             ultimos = d["train"]["score"].tail(100)
             score_str = f"{ultimos.mean():6.2f} ± {ultimos.std():.2f} (treino)"
 

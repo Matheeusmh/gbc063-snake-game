@@ -1,104 +1,91 @@
 # Snake DQN — GBC063 Inteligência Artificial (UFU)
 
-Implementação de Deep Q-Network (DQN) para o jogo da cobra, sem dependências de Gym ou stable-baselines. Projeto para a disciplina GBC063 — Aprendizado por Reforço.
+Implementação de **Deep Q-Network (DQN)** para o jogo Snake, adaptado para suportar **obstáculos estáticos de 1 célula gerados aleatoriamente na grade**. Projeto desenvolvido para a disciplina GBC063 — Aprendizado por Reforço.
 
 ---
 
-## Instalação
+## 1. Instalação e Ambiente
 
+Com o ambiente virtual ativado:
 ```bash
 pip install -r requirements.txt
 ```
 
 ---
 
-## Sequência de Comandos
+## 2. Sequência de Comandos Práticos
 
+### A. Execuções com Obstáculos (Comparativo Principal)
 ```bash
-# Treinar na grade 10×10
-py train.py --grid-size 10 --episodes 2000 --run-name g10 --seed 0
+# 1. Treinar na grade 10×10 com 3 obstáculos aleatórios (800 episódios)
+python train.py --grid-size 10 --num-obstacles 3 --episodes 800 --run-name dqn_obs3 --seed 0
 
-# Avaliar e gerar gráficos para g10
-py evaluate.py --run-name g10
+# 2. Avaliar e gerar os gráficos de desempenho
+python evaluate.py --run-name dqn_obs3 --episodes 100
+
+# 3. Gerar animação GIF da partida da cobra desviando dos obstáculos
+python play.py --run-name dqn_obs3 --seed 42 --fps 6
+
+# 4. (Opcional) Testar o modelo já treinado com mais ou menos obstáculos sem retreinar:
+python play.py --run-name dqn_obs3 --num-obstacles 5
+```
+
+### B. Execuções Clássicas sem Obstáculos (Grade 10×10 e 20×20)
+```bash
+# Treinar na grade 10×10 limpa (sem obstáculos)
+python train.py --grid-size 10 --episodes 2000 --run-name g10 --seed 0
+
+# Avaliar g10
+python evaluate.py --run-name g10
 
 # Treinar na grade 20×20
-py train.py --grid-size 20 --episodes 3000 --run-name g20 --seed 0
+python train.py --grid-size 20 --episodes 3000 --run-name g20 --seed 0
 
-# Avaliar e gerar gráficos para g20
-py evaluate.py --run-name g20
+# Comparar g10 vs g20
+python compare.py --runs g10 g20
+```
 
-# Comparar as duas execuções
-py compare.py --runs g10 g20
-
-# (Opcional) Gerar GIF de uma partida
-py play.py --run-name g10
-
-# Teste rápido (20 episódios)
-py train.py --smoke-test --run-name smoke
+### C. Teste Rápido (Smoke Test — 20 episódios)
+```bash
+python train.py --smoke-test --run-name smoke --num-obstacles 2
 ```
 
 ---
 
-## Onde Ficam os Arquivos Gerados
+## 3. Onde Ficam os Arquivos Gerados
+
+Os resultados de cada execução são salvos na pasta `results/<run-name>/`:
 
 ```
 results/
-├── g10/
-│   ├── train_log.csv       ← log de treino (1 linha por episódio)
-│   ├── eval.csv            ← resultados da avaliação
-│   ├── config.json         ← hiperparâmetros
-│   ├── model.pt            ← último modelo
-│   ├── model_best.pt       ← melhor modelo (pela pontuação)
-│   ├── training_curves.png ← Slide 4: curvas de aprendizado
-│   ├── training_extra.png  ← Slide 4 extra: ε e loss
-│   └── eval_comparison.png ← Slide 5: boxplot comparativo
-└── g20/
-    └── (mesma estrutura)
-comparison.png              ← gerado por compare.py
+├── dqn_obs3/
+│   ├── train_log.csv       ← Log de treino por episódio
+│   ├── eval.csv            ← Resultados de 100 partidas de avaliação
+│   ├── config.json         ← Configurações e hiperparâmetros
+│   ├── model.pt            ← Pesos do modelo treinado
+│   ├── model_best.pt       ← Modelo com melhor pontuação média
+│   ├── training_curves.png ← Curvas de recompensa e pontuação (Slide de Treino)
+│   ├── training_extra.png  ← Curvas de decaimento do ε e perda Huber
+│   ├── eval_comparison.png ← Boxplot comparando DQN vs Guloso vs Aleatório
+│   └── game.gif            ← Animação da partida com obstáculos
+└── g10/ ...
 ```
 
 ---
 
-## PNGs para os Slides
+## 4. Comparação Direta DQN vs. PPO
 
-- **Slide 4**: `results/g10/training_curves.png` — recompensa e pontuação por episódio
-- **Slide 5**: `results/g10/eval_comparison.png` — boxplot DQN vs Guloso vs Aleatório
-- **Comparação**: `comparison.png` — DQN 10×10 vs 20×20
-
----
-
-## Como Ler os Gráficos
-
-- Os **pontos finos** são os valores brutos por episódio (ruidosos, mostram a variância natural do treino).
-- A **linha forte** é a média móvel de 100 episódios, que revela a tendência real de aprendizado.
-- O **ε (epsilon)** decresce ao longo do treino: o agente explora menos e explota mais as ações aprendidas.
-- O **boxplot** mostra a distribuição de pontuações em 100 episódios de avaliação sem exploração.
-- Uma **caixa (IQR) mais alta e mediana mais alta** indica um agente mais consistente e bem treinado.
+Para gerar o gráfico comparando a execução do DQN contra a do PPO:
+```bash
+# Estando na pasta raiz do código (codigo/):
+python compare_dqn_ppo.py --dqn-run dqn_obs3 --ppo-run ppo_obs3 --output comparison_dqn_ppo.png
+```
 
 ---
 
-## Se o Agente Não Aprender
+## 5. Dúvida Frequente: Preciso treinar para cada quantidade de obstáculos?
 
-| Sintoma | Solução sugerida |
-| --------- | ----------------- |
-| Curva plana até o final | Aumentar `--episodes` (ex: 5000 para 10×10) |
-| Agente explora pouco | Reduzir `--eps-decay` (ex: `0.990`) para explorar mais tempo |
-| Recompensas muito negativas logo de início | Checar a observação com `python snake_env.py --episodes 5` |
-| Treino instável ou divergindo | Tentar `--double` para Double DQN |
-| Grade 20×20 não converge | Reduzir `--grid-size` para `10` primeiro |
-
----
-
-## Estrutura do Projeto
-
-| Arquivo | Descrição |
-| --------- | ----------- |
-| `snake_env.py` | Ambiente do jogo da cobra com observação de 11 features |
-| `dqn.py` | Rede neural DQNNetwork, ReplayBuffer e agente DQNAgent |
-| `train.py` | Loop de treinamento com logging CSV e salvamento de modelos |
-| `evaluate.py` | Avaliação do agente treinado vs. aleatório vs. guloso; gera gráficos |
-| `compare.py` | Compara métricas de duas ou mais execuções (ex: g10 vs g20) |
-| `play.py` | Roda uma partida e (opcionalmente) salva GIF animado |
-| `requirements.txt` | Dependências Python do projeto |
-| `README.md` | Este arquivo — guia de uso rápido |
-| `DOCUMENTACAO.md` | Documentação técnica completa do projeto |
+**Não!** O agente **não precisa ser retreinado para cada quantidade de obstáculos**.
+* O vetor de observação da cobra possui apenas **11 valores locais**: os 3 primeiros (`perigo_frente`, `perigo_direita`, `perigo_esquerda`) apenas indicam se a célula vizinha imediata é perigosa (seja parede, corpo ou obstáculo).
+* A rede neural **não sabe quantos obstáculos existem no total no mapa** — ela aprende apenas uma política local de sobrevivência e busca por comida.
+* Por isso, um modelo treinado com 3 obstáculos pode jogar com 0, 1, 5 ou 8 obstáculos usando `--num-obstacles <qtd>` no `play.py` ou `evaluate.py`.
